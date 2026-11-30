@@ -8,6 +8,14 @@ beforeSuite((suite, cb)=> {
     points.slice(1).forEach(point => puzzle.controller.onMouseMove(suite.mouseEvent(point)));
     puzzle.controller.onMouseUp(suite.mouseEvent(points[points.length - 1]));
   };
+  // Emulates one mouse drag which starts in the first cell and goes through the centers of the other cells.
+  suite.dragOverCells = function(puzzle, ...cells) {
+    puzzle.controller.onMouseDown(suite.mouseEvent(suite.cellPoint(puzzle, cells[0])));
+    for (let i = 1; i < cells.length; i++) {
+      puzzle.controller.onMouseMove(suite.mouseEvent(suite.cellPoint(puzzle, cells[i])));
+    }
+    puzzle.controller.onMouseUp(suite.mouseEvent(suite.cellPoint(puzzle, cells[cells.length - 1])));
+  };
   // Puzzle of the most of the tests: three areas, cells of the areas 1 and 3 are colored.
   //   1 1 1|2
   //       +-+
@@ -39,6 +47,8 @@ test('Solver controllers',(suite) => {
   assert("White cell click colors").that(whiteCell.clickSwitch.map(item => item.color || null)).isEqualTo([null, suite.SNAKE_COLOR, null]);
   assert("White cell click images").that(whiteCell.clickSwitch.map(item => item.image || null)).isEqualTo([null, null, "cross"]);
   assert("White cell click values").that(whiteCell.clickSwitch.map(item => item.returnValue || null)).isEqualTo([null, "1", null]);
+  assert("White cell drag handler").that(whiteCell.drawDragHandler).isNotNull();
+  assert("White cell drag processor").that(whiteCell.dragProcessor).isNotNull();
 
   let coloredCell = puzzle.cells[0][0];
   assert("Colored cell is clue").that(coloredCell.isClue).isEqualTo(true);
@@ -48,6 +58,8 @@ test('Solver controllers',(suite) => {
   assert("Colored cell click colors").that(coloredCell.clickSwitch.map(item => item.color || null)).isEqualTo([suite.CELL_COLOR, suite.SNAKE_COLOR_IN_COLORED_CELL, suite.CELL_COLOR]);
   assert("Colored cell click images").that(coloredCell.clickSwitch.map(item => item.image || null)).isEqualTo([null, null, "cross"]);
   assert("Colored cell click values").that(coloredCell.clickSwitch.map(item => item.returnValue || null)).isEqualTo([null, "1", null]);
+  assert("Colored cell drag handler").that(coloredCell.drawDragHandler).isNotNull();
+  assert("Colored cell drag processor").that(coloredCell.dragProcessor).isNotNull();
 
   // The edge between c1 and d1 is the border of areas, the edge between a1 and b1 is not.
   assert("Area border color").that(puzzle.edges[0][2][1].data.color).isEqualTo(puzzle.colorSchema.gridColor);
@@ -75,6 +87,8 @@ test('Author controllers',(suite) => {
   assert("Node chooser").that(puzzle.nodes[0][0][2].chooserValues).isNull();
   assert("Node click").that(puzzle.nodes[0][0][2].clickSwitch).isNull();
   assert("Node drag processor").that(puzzle.nodes[0][0][2].dragProcessor).isNotNull();
+  assert("Cell drag handler").that(puzzle.cells[0][0].drawDragHandler).isNull();
+  assert("Cell drag processor").that(puzzle.cells[0][0].dragProcessor).isNull();
 }),
 
 // Mouse processing tests
@@ -136,6 +150,85 @@ test('Process clicks to colored cell',(suite) => {
   assert("Cell value after three clicks").that(cell.getValue()).isNull();
   assert("Cell color after three clicks").that(cell.data.color).isEqualTo(suite.CELL_COLOR);
   assert("Cell image after three clicks").that(cell.data.image).isNull();
+}),
+
+test('Draw snake by drag from white cell',(suite) => {
+  let puzzle = suite.showPuzzle("snake_belarusian", "4x4", suite.CLUES);
+  puzzle.start();
+
+  suite.cellClick(puzzle, "d1");
+  // From the white d1 through the white d2 and c2 to the colored b2 and b1.
+  suite.dragOverCells(puzzle, "d1", "d2", "c2", "b2", "b1");
+
+  assert("Source cell value").that(puzzle.cells[0][3].getValue()).isEqualTo("1");
+  assert("Color of white d2").that(puzzle.cells[1][3].data.color).isEqualTo(suite.SNAKE_COLOR);
+  assert("Color of white c2").that(puzzle.cells[1][2].data.color).isEqualTo(suite.SNAKE_COLOR);
+  assert("Color of colored b2").that(puzzle.cells[1][1].data.color).isEqualTo(suite.SNAKE_COLOR_IN_COLORED_CELL);
+  assert("Color of colored b1").that(puzzle.cells[0][1].data.color).isEqualTo(suite.SNAKE_COLOR_IN_COLORED_CELL);
+  assert("Submission data").that(puzzle.collectData()).isEqualTo({"d1": "1", "d2": "1", "c2": "1", "b2": "1", "b1": "1"});
+
+  // Clicks after the drag continue the usual cycle and return the cells to their own colors.
+  suite.cellClick(puzzle, "b2");
+  suite.cellClick(puzzle, "c2");
+
+  assert("Colored cell image after click").that(puzzle.cells[1][1].data.image).isEqualTo("cross");
+  assert("Colored cell color after click").that(puzzle.cells[1][1].data.color).isEqualTo(suite.CELL_COLOR);
+  assert("White cell image after click").that(puzzle.cells[1][2].data.image).isEqualTo("cross");
+  assert("White cell color after click").that(puzzle.cells[1][2].data.color).isNull();
+}),
+
+test('Draw snake by drag from colored cell',(suite) => {
+  let puzzle = suite.showPuzzle("snake_belarusian", "4x4", suite.CLUES);
+  puzzle.start();
+
+  suite.cellClick(puzzle, "b1");
+  // From the colored b1 through the colored c1 to the white d1.
+  suite.dragOverCells(puzzle, "b1", "c1", "d1");
+
+  assert("Color of colored c1").that(puzzle.cells[0][2].data.color).isEqualTo(suite.SNAKE_COLOR_IN_COLORED_CELL);
+  assert("Color of white d1").that(puzzle.cells[0][3].data.color).isEqualTo(suite.SNAKE_COLOR);
+  assert("Submission data").that(puzzle.collectData()).isEqualTo({"b1": "1", "c1": "1", "d1": "1"});
+}),
+
+test('Set crosses by drag',(suite) => {
+  let puzzle = suite.showPuzzle("snake_belarusian", "4x4", suite.CLUES);
+  puzzle.start();
+
+  suite.cellClick(puzzle, "c2");
+  suite.cellClick(puzzle, "c2");
+  // From the white c2 with the cross to the colored c3 and the white d3.
+  suite.dragOverCells(puzzle, "c2", "c3", "d3");
+
+  assert("Image of colored c3").that(puzzle.cells[2][2].data.image).isEqualTo("cross");
+  assert("Color of colored c3").that(puzzle.cells[2][2].data.color).isEqualTo(suite.CELL_COLOR);
+  assert("Image of white d3").that(puzzle.cells[2][3].data.image).isEqualTo("cross");
+  assert("Color of white d3").that(puzzle.cells[2][3].data.color).isNull();
+  assert("Crosses are not submitted").that(puzzle.collectData()).isEqualTo({});
+}),
+
+test('Clear cells by drag',(suite) => {
+  let puzzle = suite.showPuzzle("snake_belarusian", "4x4", suite.CLUES);
+  puzzle.start();
+
+  // Snake in the colored b2 and in the white c2, cross in the colored b1.
+  suite.cellClick(puzzle, "b2");
+  suite.cellClick(puzzle, "c2");
+  suite.cellClick(puzzle, "b1");
+  suite.cellClick(puzzle, "b1");
+  // Drag from the empty colored a2 clears the colored b2 and the white c2.
+  suite.dragOverCells(puzzle, "a2", "b2", "c2");
+  // Drag from the empty white d1 clears the colored c1 (already empty) and b1.
+  suite.dragOverCells(puzzle, "d1", "c1", "b1");
+
+  assert("Value of colored b2").that(puzzle.cells[1][1].getValue()).isNull();
+  assert("Color of colored b2").that(puzzle.cells[1][1].data.color).isEqualTo(suite.CELL_COLOR);
+  assert("Value of white c2").that(puzzle.cells[1][2].getValue()).isNull();
+  assert("Color of white c2").that(puzzle.cells[1][2].data.color).isNull();
+  assert("Color of colored c1").that(puzzle.cells[0][2].data.color).isEqualTo(suite.CELL_COLOR);
+  assert("Image of colored b1").that(puzzle.cells[0][1].data.image).isNull();
+  assert("Color of colored b1").that(puzzle.cells[0][1].data.color).isEqualTo(suite.CELL_COLOR);
+  assert("Color of source a2").that(puzzle.cells[1][0].data.color).isEqualTo(suite.CELL_COLOR);
+  assert("Submission data").that(puzzle.collectData()).isEqualTo({});
 }),
 
 test('Solver can not change area borders',(suite) => {

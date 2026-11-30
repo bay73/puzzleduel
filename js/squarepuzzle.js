@@ -1717,6 +1717,9 @@ squarePuzzleType.prototype.setTypeProperties = function(typeCode) {
       .build(this);
 
   } else if (typeCode=="snake_belarusian") {
+    var cellColor = "tan";
+    var snakeColor = "#606060";
+    var snakeColorInColoredCell = "#605030";
     // Pencil mark of the snake is a circle, since the color is used by the cells of the areas.
     var snake = color => controllerItem({
       color: (puzzle, isPencil) => isPencil ? null : color,
@@ -1726,13 +1729,21 @@ squarePuzzleType.prototype.setTypeProperties = function(typeCode) {
       .add(controller().forAuthor().edge().minCells(2).toAreas().clickSwitch().withDrag()
         .addItem(StdItem.BLACK.submitAs("1")))
       .add(controller().forAuthor().cell().clickSwitch()
-        .addItem(controllerItem({color: "tan", returnValue: "1"})))
+        .addItem(controllerItem({color: cellColor, returnValue: "1"})))
       .add(controller().forSolver().cell().noClue().clickSwitch()
-        .addItem(snake("#606060"))
+        .addItem(snake(snakeColor))
         .addItem(StdItem.CROSS.doNotSubmit()))
       .add(controller().forSolver().cell().clue().clickSwitch()
-        .addItem(snake("#605030"))
+        .addItem(snake(snakeColorInColoredCell))
         .addItem(StdItem.CROSS.doNotSubmit()))
+      // Drag copies the state of the cell (snake, cross or empty), but the target cell keeps its own color.
+      .add(controller().forSolver().cell().copyPaste((data, elementData) => {
+        var isColored = elementData.color == cellColor || elementData.color == snakeColorInColoredCell;
+        if (data.color == snakeColor || data.color == snakeColorInColoredCell) {
+          return {color: isColored ? snakeColorInColoredCell : snakeColor};
+        }
+        return {color: isColored ? cellColor : null, image: data.image};
+      }))
       .build(this);
   }
 }
