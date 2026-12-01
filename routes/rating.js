@@ -70,6 +70,8 @@ router.get('/:ratingdate/recount', async (req, res, next) => {
       d.setDate(d.getDate() - d.getUTCDay());
     }
     await computeRating(d);
+    d.setUTCHours(0,0,0,0);
+    cache.clearRating(d);
     res.redirect('/rating/' + d.toISOString().split('T')[0]);
     profiler.log('ratingRecount', processStart);
   } catch (e) {

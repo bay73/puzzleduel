@@ -86,6 +86,8 @@ app.get('/robots.txt', (req, res) => {
     'Disallow: /single/',
     // Solving replays: one page per puzzle per solver, of no value to search engines.
     'Disallow: /archive/*/replay/',
+    // Rating pages are slow to read, and there is one for every past week.
+    'Disallow: /rating/',
     // Theme and language switch links duplicate every page.
     'Disallow: /*?theme=',
     'Disallow: /*&theme=',

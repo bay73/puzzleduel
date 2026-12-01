@@ -15,6 +15,8 @@ const PUZZLETYPE_CACHE_TTL = 10*60*60*1000; // 10 hours
 const PUZZLE_CACHE_TTL = 60*60*1000; // 1 hour
 const MISSING_PUZZLE_CACHE_TTL = 60*1000; // 1 minute
 const RATING_CACHE_TTL = 10*60*1000; // 10 minutes
+const FINAL_RATING_CACHE_TTL = 60*60*1000; // 1 hour
+const RATING_FINAL_AGE = 8*24*60*60*1000; // 8 days
 const USER_CACHE_TTL = 60*60*1000; // 1 hour
 const SOLVINGTIME_CACHE_TTL = 20*1000; // 20 seconds
 const COMMENTER_CACHE_TTL = 60*60*1000; // 1 hour
@@ -27,6 +29,7 @@ const puzzleTypeCache = {fresheness: undefined, puzzleTypes: {}}
 const puzzleCache = {}
 const puzzlesCache = {fresheness: undefined, puzzles: {}}
 const ratingCache = {}
+const ratingReads = {}
 const monthlyRatingChangeCache = {};
 const monthlyCommentersCache = {};
 const userCache = {}
@@ -154,13 +157,41 @@ module.exports.readPuzzleType = async function(puzzleTypeId) {
   return types[puzzleTypeId];
 }
 
+// The rating of a week is recomputed by the scheduled job until the next week ends (see utils/rating_run.js).
+// After that it changes only by a manual recount, which calls clearRating, so it can be kept longer.
+function ratingCacheTtl(ratingDate) {
+  const age = new Date().getTime() - new Date(ratingDate).getTime();
+  return age > RATING_FINAL_AGE ? FINAL_RATING_CACHE_TTL : RATING_CACHE_TTL;
+}
+
 module.exports.readRating = async function(ratingDate) {
+  const key = String(ratingDate);
   const currentTime = new Date().getTime();
-  if (typeof ratingCache[ratingDate]=='undefined' || currentTime > ratingCache[ratingDate].fresheness) {
-    const ratingList = await Rating.find({date: ratingDate}).lean();
-    ratingCache[ratingDate] = {ratingList: ratingList, fresheness: new Date().getTime() + RATING_CACHE_TTL};
+  if (typeof ratingCache[key]!='undefined' && currentTime <= ratingCache[key].fresheness) {
+    return ratingCache[key].ratingList;
   }
-  return ratingCache[ratingDate].ratingList;
+  // The read is slow, so the requests for the same date which come while it is running wait for its result
+  // instead of starting their own reads.
+  if (typeof ratingReads[key]=='undefined') {
+    const read = Rating.find({date: ratingDate}).lean().exec().then(ratingList => {
+      // The result is not stored if the cache was cleared while the read was running.
+      if (ratingReads[key] === read) {
+        ratingCache[key] = {ratingList: ratingList, fresheness: new Date().getTime() + ratingCacheTtl(ratingDate)};
+      }
+      return ratingList;
+    }).finally(() => {
+      if (ratingReads[key] === read) {
+        delete ratingReads[key];
+      }
+    });
+    ratingReads[key] = read;
+  }
+  return ratingReads[key];
+}
+
+module.exports.clearRating = function(ratingDate) {
+  delete ratingCache[String(ratingDate)];
+  delete ratingReads[String(ratingDate)];
 }
 
 module.exports.readLeagues = async function(leagueDate) {
@@ -279,6 +310,7 @@ module.exports.resetCache = function() {
   puzzlesCache.fresheness = undefined;
   deleteAll(puzzleCache);
   deleteAll(ratingCache);
+  deleteAll(ratingReads);
   deleteAll(monthlyRatingChangeCache);
   deleteAll(monthlyCommentersCache);
   deleteAll(userCache);
