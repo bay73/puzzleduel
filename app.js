@@ -81,7 +81,17 @@ app.use((err, req, res, next) => {
 
 app.get('/robots.txt', (req, res) => {
   res.type('text/plain');
-  res.send(`User-agent: *\nDisallow: /single/`);
+  res.send([
+    'User-agent: *',
+    'Disallow: /single/',
+    // Solving replays: one page per puzzle per solver, of no value to search engines.
+    'Disallow: /archive/*/replay/',
+    // Theme and language switch links duplicate every page.
+    'Disallow: /*?theme=',
+    'Disallow: /*&theme=',
+    'Disallow: /*?lang=',
+    'Disallow: /*&lang=',
+  ].join('\n') + '\n');
 });
 
 const PORT = process.env.PORT || 5000;
