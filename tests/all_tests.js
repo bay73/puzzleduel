@@ -28,6 +28,10 @@ requirejs(["tests/ui/araf.test.js"], ()=>{
   allTestSuites.push(arafTestSuite);
 })
 
+requirejs(["tests/ui/arukone.test.js"], ()=>{
+  allTestSuites.push(arukoneTestSuite);
+})
+
 requirejs(["tests/ui/arrow_web.test.js"], ()=>{
   allTestSuites.push(arrowWebTestSuite);
 })
@@ -667,7 +671,7 @@ requirejs(["tests/ui/yin_yang_classic.test.js"], ()=>{
 // Checkers tests (files tests/checkers/<type>.test.js).
 // Every file adds its suite to allTestSuites itself.
 var checkerTestTypes = [
-  "abc_division", "akari", "alternate_loop", "aqre", "aquapelago", "aquarium", "araf", "arrow_web",
+  "abc_division", "akari", "alternate_loop", "aqre", "aquapelago", "aquarium", "araf", "arrow_web", "arukone",
   "battleships", "battleships_knight", "battleships_minesweeper", "black_white", "canal_view",
   "cave_classic", "chaos", "chat_room", "choco_banana", "clouds", "country_road",
   "domino_castle_sum", "domino_hunt", "double_back", "double_choco", "double_choco_consecutive",

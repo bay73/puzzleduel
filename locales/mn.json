@@ -538,5 +538,9 @@
 	"Loop should pass through all cells with numbers": "Loop should pass through all cells with numbers",
 	"Wrong sum in the row": "Wrong sum in the row",
 	"Wrong sum in the column": "Wrong sum in the column",
-	"Akari Light Run": "Akari Light Run"
+	"Akari Light Run": "Akari Light Run",
+	"Each letter should be connected to the same letter": "Each letter should be connected to the same letter",
+	"Only one line should go from each letter": "Only one line should go from each letter",
+	"Each line should connect two letters": "Each line should connect two letters",
+	"Line should connect identical letters": "Line should connect identical letters"
 }

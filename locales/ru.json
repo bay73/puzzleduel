@@ -541,5 +541,9 @@
 	"Loop should pass through all cells with numbers": "Цикл должен проходить через все клетки с числами",
 	"Wrong sum in the row": "Неверная сумма в ряду",
 	"Wrong sum in the column": "Неверная сумма в столбце",
-	"Akari Light Run": "Akari Light Run"
+	"Akari Light Run": "Akari Light Run",
+	"Each letter should be connected to the same letter": "Каждая буква должна быть соединена с такой же буквой",
+	"Only one line should go from each letter": "Из каждой буквы должна выходить только одна линия",
+	"Each line should connect two letters": "Каждая линия должна соединять две буквы",
+	"Line should connect identical letters": "Линия должна соединять одинаковые буквы"
 }

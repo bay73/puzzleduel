@@ -1586,6 +1586,18 @@ squarePuzzleType.prototype.setTypeProperties = function(typeCode) {
         .addItem(StdItem.LINE.submitAs('1')))
       .build(this);
 
+  } else if (typeCode=="arukone") {
+    // Letters can be limited by the puzzle dimension (e.g. 6x6-ABCDE), otherwise the whole alphabet is available.
+    var letters = self.dimensionExtra || "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    this.typeProperties = decribePuzzleType()
+      .add(controller().forAuthor().cell().chooser()
+        .addLetters(letters))
+      .add(controller().forSolver().cell().noClue().clickSwitch()
+        .addItem(StdItem.CROSS.doNotSubmit()))
+      .add(controller().forSolver().connector().drag()
+        .addItem(StdItem.LINE.submitAs('1')))
+      .build(this);
+
   } else if (typeCode=="mid_loop") {
     this.typeProperties = decribePuzzleType()
       .add(controller().forAuthor().cell().clickSwitch()
