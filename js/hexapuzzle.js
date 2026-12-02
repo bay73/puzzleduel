@@ -89,6 +89,18 @@ hexaPuzzleType.prototype.setTypeProperties = function(typeCode){
         .addItem(StdItem.LIGHT_GREY.doNotSubmit()))
       .build(this);
 
+  } else if (typeCode =="hexa_arukone") {
+    // Letters can be limited by the puzzle dimension (e.g. 4x4-ABCDE), otherwise the whole alphabet is available.
+    var letters = self.dimensionExtra || "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    this.typeProperties = decribePuzzleType()
+      .add(controller().forAuthor().cell().chooser()
+        .addLetters(letters))
+      .add(controller().forSolver().cell().noClue().clickSwitch()
+        .addItem(StdItem.CROSS.doNotSubmit()))
+      .add(controller().forSolver().connector().drag()
+        .addItem(StdItem.LINE.submitAs('1')))
+      .build(this);
+
   }
 }
 })

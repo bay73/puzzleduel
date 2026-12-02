@@ -176,6 +176,10 @@ requirejs(["tests/ui/geradeweg.test.js"], ()=>{
   allTestSuites.push(geradewegTestSuite);
 })
 
+requirejs(["tests/ui/hexa_arukone.test.js"], ()=>{
+  allTestSuites.push(hexaArukoneTestSuite);
+})
+
 requirejs(["tests/ui/hexa_fence.test.js"], ()=>{
   allTestSuites.push(hexaFenceTestSuite);
 })
@@ -678,7 +682,7 @@ var checkerTestTypes = [
   "double_choco_inverse", "double_choco_notouch", "doubleblock", "easy_as_abc", "easy_as_coral",
   "every_second_straight", "every_second_turn", "expressway", "fence", "fence_even_odd",
   "fence_knapp_daneben", "fence_pentomino", "fence_turning", "fillomino", "foseruzu", "four_winds",
-  "fuzuli", "gaps", "geradeweg", "hexa_fence", "hexa_islands", "hexa_minesweeper", "hexa_paint",
+  "fuzuli", "gaps", "geradeweg", "hexa_arukone", "hexa_fence", "hexa_islands", "hexa_minesweeper", "hexa_paint",
   "heyawake", "hitori", "inturnal", "kaitoramma", "kropki", "kuromasu", "kuroshiro", "l_shapes",
   "lighthouses", "lits", "lits_inverse", "lits_plus", "loop_bounds", "loop_minesweeper",
   "magic_snail", "masyu", "maxi_loop", "meandering_numbers", "mid_loop", "minesweeper_classic",

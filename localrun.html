@@ -135,30 +135,30 @@
   function showPuzzle() {
     var controls = "#puzzleControls";
     var puzzleData = {
-      typeCode: "arukone",
+      typeCode: "hexa_arukone",
       id: "puzzle.code",
-      dimension: "7x7"
+      dimension: "4x4"
     };
     var settings = {
       local: true,
       data: {
-    "d1": "D",
-    "b2": "C",
-    "e2": "B",
-    "f2": "E",
-    "d3": "C",
-    "e3": "A",
-    "d4": "E",
-    "a6": "B",
-    "c6": "A",
-    "e7": "D",
+    "a1": "A",
+    "b2": "B",
+    "c2": "C",
+    "d2": "D",
+    "f3": "E",
+    "c4": "D",
+    "e4": "E",
+    "c5": "C",
+    "e6": "A",
+    "d7": "B",
     "tag": ""
 }
     };
     settings.theme = "default";
     var grid = "#mainGrid"
-    requirejs(["squarepuzzle"], function() {
-      puzzle = new squarePuzzleType(puzzleData, controls, settings);
+    requirejs(["hexapuzzle"], function() {
+      puzzle = new hexaPuzzleType(puzzleData, controls, settings);
       puzzle.render(Snap(grid));
     });
   }

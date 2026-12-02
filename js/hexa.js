@@ -10,7 +10,7 @@ hexaPuzzle.prototype.parseDimension = function(dimension) {
   if (dimension.includes("-")) {
     var part = dimension.split("-");
     var size = part[0];
-    this.demensionExtra = part[1];
+    this.dimensionExtra = part[1];
   } else {
     var size = dimension;
   }
@@ -109,6 +109,34 @@ hexaPuzzle.prototype.createBoard = function() {
       }
     }
   }
+  if (this.typeProperties.needConnectors) {
+    // Connector joins the centers of two neighbour cells. It belongs to the cell which is higher or to the left:
+    //   'v' - connector to the cell below (x, y+1),
+    //   'u' - connector to the upper right cell (x+1, y),
+    //   'd' - connector to the lower right cell (x+1, y+1).
+    this.connectors = [];
+    for (var y = 0; y < this.rows + this.cols - 1; y++) {
+      this.connectors[y] = new Array(2*this.cols - 1);
+      for (var x = 0; x < 2*this.cols - 1; x++) {
+        if (this.cells[y][x]) {
+          this.connectors[y][x] = {};
+          for (const [side, shift] of Object.entries(hexaPuzzleConnector.SIDES)) {
+            if (this.cells[y + shift.row] && this.cells[y + shift.row][x + shift.col]) {
+              this.connectors[y][x][side] = new hexaPuzzleConnector(this, x, y, side);
+              this.elements.push(this.connectors[y][x][side]);
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+hexaPuzzle.prototype.forEachConnector = function(fn) {
+  if (!this.typeProperties.needConnectors) {
+    return;
+  }
+  this.elements.filter(element => element instanceof hexaPuzzleConnector).forEach(fn);
 }
 
 hexaPuzzle.prototype.initController = function () {
@@ -136,6 +164,9 @@ hexaPuzzle.prototype.initController = function () {
       }
     }
   }
+  if (typeof this.typeProperties.connectorController == "function") {
+    this.forEachConnector(connector => this.typeProperties.connectorController(connector));
+  }
 }
 
 hexaPuzzle.prototype.initEditController = function() {
@@ -162,6 +193,9 @@ hexaPuzzle.prototype.initEditController = function() {
         }
       }
     }
+  }
+  if (typeof this.typeProperties.connectorEditController == "function") {
+    this.forEachConnector(connector => this.typeProperties.connectorEditController(connector));
   }
 }
 
@@ -269,6 +303,7 @@ hexaPuzzle.prototype.collectData = function() {
   var data = {};
   var edgeData = {};
   var nodeData = {};
+  var connectorData = {};
   this.elements.forEach(element => {
     var value = element.getValue();
     if (value != null) {
@@ -282,6 +317,9 @@ hexaPuzzle.prototype.collectData = function() {
       if (element instanceof hexaPuzzleNode) {
          nodeData[coord] = value;
       }
+      if (element instanceof hexaPuzzleConnector) {
+         connectorData[coord] = value;
+      }
     }
   });
   if (Object.keys(edgeData).length != 0) {
@@ -293,6 +331,9 @@ hexaPuzzle.prototype.collectData = function() {
   }
   if (Object.keys(nodeData).length != 0) {
     data["nodes"] = nodeData;
+  }
+  if (Object.keys(connectorData).length != 0) {
+    data["connectors"] = connectorData;
   }
   return data;
 }
@@ -397,7 +438,7 @@ hexaPuzzle.prototype.getElementByCoordinate = function(coordinate) {
       case 'n':
         return this.typeProperties.needNodes ? this.nodes[coord.y][coord.x][parts[1].slice(1)] : null;
       default:
-        return null;
+        return this.typeProperties.needConnectors ? this.connectors[coord.y][coord.x][parts[1]] : null;
     }
   }
 }
@@ -531,7 +572,12 @@ hexaPuzzleCell.prototype.processDragEnd = function(startElement) {
   if (typeof this.dragProcessor=='function') {
     return this.dragProcessor(startElement);
   } else {
-    return false;
+    var commonConnectors = this.commonConnectors(startElement);
+    if (!commonConnectors) {
+      return false;
+    }
+    commonConnectors.forEach(connector => connector.switchOnDrag());
+    return true;
   }
 }
 
@@ -540,6 +586,40 @@ hexaPuzzleCell.prototype.processDragMove = function(startElement) {
     return false;
   }
   return {newMouseStartElement: this};
+}
+
+// Connectors between this cell and the other one, if the cells are at the same line of the grid.
+hexaPuzzleCell.prototype.commonConnectors = function(startElement) {
+  if (!this.puzzle.typeProperties.needConnectors || this == startElement) {
+    return null;
+  }
+  // The line goes from the cell which owns the connectors.
+  var first = startElement;
+  var last = this;
+  if (first.col > last.col || (first.col == last.col && first.row > last.row)) {
+    first = this;
+    last = startElement;
+  }
+  var cols = last.col - first.col;
+  var rows = last.row - first.row;
+  if (cols == 0) {
+    var side = 'v';
+    var count = rows;
+  } else if (rows == 0) {
+    var side = 'u';
+    var count = cols;
+  } else if (rows == cols) {
+    var side = 'd';
+    var count = cols;
+  } else {
+    return null;
+  }
+  var shift = hexaPuzzleConnector.SIDES[side];
+  var connectors = [];
+  for (var i = 0; i < count; i++) {
+    connectors.push(this.puzzle.connectors[first.row + i*shift.row][first.col + i*shift.col][side]);
+  }
+  return connectors;
 }
 
 // edge of hexa grid ///////////////////////////////////////////
@@ -634,6 +714,107 @@ hexaPuzzleEdge.prototype.isPointInside = function(position) {
   return this.distanceSquare(position, middle) < this.puzzle.size.unitSize*this.puzzle.size.unitSize/6;
 }
 
+
+// connector of hexa grid ///////////////////////////////////////////
+var hexaPuzzleConnector = function(puzzle, col, row, side) {
+  hexaGridElement.call(this, puzzle, col, row);
+  this.side = side;
+  var shift = hexaPuzzleConnector.SIDES[side];
+  this.allCells = [];
+  this.allCells.push({col: this.col, row: this.row, side: this.side});
+  this.allCells.push({col: this.col + shift.col, row: this.row + shift.row, side: '-' + this.side});
+}
+
+// Position of the second cell of the connector relative to the cell which owns it.
+hexaPuzzleConnector.SIDES = {
+  'v': {col: 0, row: 1},
+  'u': {col: 1, row: 0},
+  'd': {col: 1, row: 1}
+};
+
+Object.setPrototypeOf(hexaPuzzleConnector.prototype, hexaGridElement.prototype);
+
+hexaPuzzleConnector.prototype.getCoordinates = function() {
+  return String.fromCharCode('a'.charCodeAt(0) + this.col) + (this.row+1).toString() + "-"+ this.side;
+}
+
+hexaPuzzleConnector.prototype.getLogCoordinates = function() {
+  return String.fromCharCode('a'.charCodeAt(0) + this.col) + (this.row+1).toString() + "-"+ this.side;
+}
+
+// Centers of the cells joined by the connector.
+hexaPuzzleConnector.prototype.ends = function() {
+  var shift = hexaPuzzleConnector.SIDES[this.side];
+  return [
+    this.puzzle.cells[this.row][this.col].center(),
+    this.puzzle.cells[this.row + shift.row][this.col + shift.col].center()
+  ];
+}
+
+hexaPuzzleConnector.prototype.center = function() {
+  var ends = this.ends();
+  return {x: (ends[0].x+ends[1].x)/2, y: (ends[0].y+ends[1].y)/2};
+}
+
+hexaPuzzleConnector.prototype.render = function() {
+  return null;
+}
+
+hexaPuzzleConnector.prototype.drawLine = function(color, property) {
+  var ends = this.ends();
+  var path = this.puzzle.snap.line(ends[0].x, ends[0].y, ends[1].x, ends[1].y);
+  var attr = Object.assign({}, property);
+  Object.assign(attr, {stroke: color});
+  path.attr(attr);
+  return path;
+}
+
+hexaPuzzleConnector.prototype.drawColor = function() {
+  return this.drawLine(this.data.color, this.puzzle.gridProperty.connector);
+}
+
+hexaPuzzleConnector.prototype.clearColor = function() {
+  if (this.elements.color) {
+    this.elements.color.remove();
+    this.elements.color = null;
+  }
+}
+
+hexaPuzzleConnector.prototype.drawImage = function() {
+  // Connector doesn't support images
+  return null;
+}
+
+hexaPuzzleConnector.prototype.drawText = function() {
+  // Connector doesn't support text
+  return null;
+}
+
+hexaPuzzleConnector.prototype.drawPencilColor = function() {
+  return this.drawLine(this.pencilData.color, this.puzzle.gridProperty.pencilConnector);
+}
+
+hexaPuzzleConnector.prototype.clearPencilColor = function() {
+  if (this.elements.pencilColor) {
+    this.elements.pencilColor.remove();
+    this.elements.pencilColor = null;
+  }
+}
+
+hexaPuzzleConnector.prototype.drawPencilImage = function() {
+  // Connector doesn't support images
+  return null;
+}
+
+hexaPuzzleConnector.prototype.drawPencilText = function() {
+  // Connector doesn't support text
+  return null;
+}
+
+hexaPuzzleConnector.prototype.isPointInside = function(position) {
+  // Connector can't catch mouse events
+  return false;
+}
 
 // node of hexa grid ///////////////////////////////////////////
 var hexaPuzzleNode = function(puzzle, col, row, side) {
