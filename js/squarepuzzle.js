@@ -191,7 +191,7 @@ squarePuzzleType.prototype.setTypeProperties = function(typeCode) {
       .useCornerTexts(true)
       .add(controller().forAuthor().cell().chooser()
         .addItem(StdItem.CROSS)
-        .addNumbers(0,20,{textColor: this.colorSchema.textColor}))
+        .addNumbers(0,99,{textColor: this.colorSchema.textColor}))
       .add(controller().forAuthor().edge().toAreas().clickSwitch().withDrag()
         .addItem(StdItem.BLACK.asAreaBorder()))
       .add(controller().forSolver().cell().noClue(StdItem.CROSS).clickSwitch()

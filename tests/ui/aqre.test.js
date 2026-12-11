@@ -68,8 +68,12 @@ test('Author controllers',(suite) => {
   }
   let border = {color: puzzle.colorSchema.gridColor, returnValue: 'bold'};
 
-  assert("Cell chooser").that(puzzle.cells[0][0].chooserValues).containsAtLeast([{}, {image: 'cross', returnValue: 'cross'}, number('0'), number('1'), number('9'), number('20')]);
-  assert("Number of items in the cell chooser").that(puzzle.cells[0][0].chooserValues.length).isEqualTo(23);
+  assert("Cell chooser").that(puzzle.cells[0][0].chooserValues).containsAtLeast([{}, {image: 'cross', returnValue: 'cross'}, number('0'), number('1'), number('9'), number('20'), number('99')]);
+  assert("Number of items in the cell chooser").that(puzzle.cells[0][0].chooserValues.length).isEqualTo(102);
+  // Empty item, cross, numbers 0-9 and "+10" are shown.
+  assert("Number of shown items in the cell chooser").that(puzzle.cells[0][0].chooserData().length).isEqualTo(13);
+  assert("The last number in the cell chooser").that(puzzle.cells[0][0].chooserData()[11]).isEqualTo(number('9'));
+  assert("Plus 10 item").that(puzzle.cells[0][0].chooserData()[12]).isEqualTo({text: '+10'});
   assert("Cell click").that(puzzle.cells[0][0].clickSwitch).isNull();
   assert("Cell drag processor").that(puzzle.cells[0][0].dragProcessor).isNull();
   assert("Edge chooser").that(puzzle.edges[0][0][1].chooserValues).isNull();
@@ -294,6 +298,19 @@ test('Author sets clues by chooser',(suite) => {
   puzzle.cells[0][0].switchOnChooser(2);
 
   assert("Zero value").that(puzzle.cells[0][0].getValue()).isEqualTo("0");
+
+  // "+10" (item 12 of the chooser) two times for the cell with 2.
+  puzzle.cells[0][1].switchOnChooser(4);
+  puzzle.cells[0][1].switchOnChooser(12);
+
+  assert("Number value after +10").that(puzzle.cells[0][1].getValue()).isEqualTo("12");
+
+  puzzle.cells[0][1].switchOnChooser(12);
+
+  assert("Number value after second +10").that(puzzle.cells[0][1].getValue()).isEqualTo("22");
+  assert("Number data after second +10").that(puzzle.cells[0][1].data).isEqualTo({text: "22", textColor: puzzle.colorSchema.textColor, returnValue: "22"});
+
+  puzzle.cells[0][1].switchOnChooser(0);
 
   puzzle.cells[0][0].switchOnChooser(1);
 
