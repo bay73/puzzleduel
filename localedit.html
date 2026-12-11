@@ -38,6 +38,7 @@
 <div class="row card-body" >
   <div class="col-4 text-left">
     <button name="revertBtn" type="button" class="btn btn-primary">Undo</button>
+    <button name="toFileBtn" type="button" class="btn btn-secondary">Save to file</button>
   </div>
   <div class="col-8 text-right">
     <select class="custom-select" name="tag" style="width: 150px" >
@@ -53,17 +54,17 @@
 <script>
   function showPuzzle() {
     var puzzleData = {
-      typeCode: "hexa_arukone",
+      typeCode: "sudoku_irregular",
       id: "puzzle.code",
-      dimension: "4x4"
+      dimension: "27x23"
     };
     var settings = {
       local: true,
       data:  {}
     };
     settings.theme = "default";
-    requirejs(["hexapuzzle"], function() {
-      puzzle = new hexaPuzzleType(puzzleData, "#editControls", settings);
+    requirejs(["squarepuzzle"], function() {
+      puzzle = new squarePuzzleType(puzzleData, "#editControls", settings);
       puzzle.render(Snap("#mainGrid"));
       puzzle.edit();
     });
