@@ -55,9 +55,7 @@
             </li>
             <li class="dropdown-submenu"><a  class="dropdown-toggle nav-link" data-toggle="dropdown" href="#"><%= __('Month-long marathons') %></a>
               <ul class="dropdown-menu bg-dark">
-                <% if (new Date() > new Date('2026-11-01T00:00:00.000+00:00')) { %>
                 <li><a class="nav-link" href="/contest/akarirbvjvghvn"><%= __('Akari Light Run') %></a></li>
-                <% } %>
                 <li><a class="nav-link" href="/contest/yaj11lr3t8mqt"><%= __('Yajilin Trail Run') %></a></li>
                 <li><a class="nav-link" href="/contest/sringriaiujamsa"><%= __('Ring-Ring Rally') %></a></li>
                 <li><a class="nav-link" href="/contest/stovtriaiujamsa"><%= __('Tap into Tapa') %> 2</a></li>
@@ -70,6 +68,9 @@
             </li>
             <li class="dropdown-submenu"><a  class="dropdown-toggle nav-link" data-toggle="dropdown" href="#"><%= __('Other contests') %></a>
               <ul class="dropdown-menu bg-dark">
+                <% if (new Date() > new Date('2026-12-18T00:00:00.000+00:00')) { %>
+                <li><a class="nav-link" href="/contest/newyejkgnch"><%= __('Twenty Puzzles to Midnight') %></a></li>
+                <% } %>
                 <li><a class="nav-link" href="/contest/4064601lad2he3n"><%= __('Nikoli month 2/2') %></a></li>
                 <li><a class="nav-link" href="/contest/40645j1l9dyfi6u"><%= __('Nikoli month 1/2') %></a></li>
                 <li><a class="nav-link" href="/contest/4064541kwpd0ck0"><%= __('Twentyx 1/2-No numbers') %></a></li>
@@ -165,9 +166,7 @@
             </li>
             <li class="dropdown-submenu"><a  class="dropdown-toggle nav-link" data-toggle="dropdown" href="#"><%= __('Month-long marathons') %></a>
               <ul class="dropdown-menu bg-dark">
-                <% if (new Date() > new Date('2026-11-01T00:00:00.000+00:00')) { %>
                 <li><a class="nav-link" href="/contest/akarirbvjvghvn/results"><%= __('Akari Light Run') %></a></li>
-                <% } %>
                 <li><a class="nav-link" href="/contest/yaj11lr3t8mqt/results"><%= __('Yajilin Trail Run') %></a></li>
                 <li><a class="nav-link" href="/contest/sringriaiujamsa/results"><%= __('Ring-Ring Rally') %></a></li>
                 <li><a class="nav-link" href="/contest/stovtriaiujamsa/results"><%= __('Tap into Tapa') %> 2</a></li>
@@ -180,6 +179,9 @@
             </li>
             <li class="dropdown-submenu"><a  class="dropdown-toggle nav-link" data-toggle="dropdown" href="#"><%= __('Other contests') %></a>
               <ul class="dropdown-menu bg-dark">
+                <% if (new Date() > new Date('2026-12-18T00:00:00.000+00:00')) { %>
+                <li><a class="nav-link" href="/contest/newyejkgnch/results"><%= __('Twenty Puzzles to Midnight') %></a></li>
+                <% } %>
                 <li><a class="nav-link" href="/contest/4064601lad2he3n/results"><%= __('Nikoli month 2/2') %></a></li>
                 <li><a class="nav-link" href="/contest/40645j1l9dyfi6u/results"><%= __('Nikoli month 1/2') %></a></li>
                 <li><a class="nav-link" href="/contest/4064541kwpd0ck0/results"><%= __('Twentyx 1/2-No numbers') %></a></li>
